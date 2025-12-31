@@ -1,0 +1,82 @@
+@page "/"
+@page "/mywallet"
+
+@layout HomeMasterPage
+
+<section class="resume-section w-100">
+     <div class="resume-section-content d--flex justify-content-center">
+          <div class="card text-center mx-4">
+               <div class="d-flex justify-content-center mt-3">
+                    <h4>My Wallet</h4>
+               </div>
+               <div class="d-flex justify-content-center mb-1">
+                    <h4 class="text-warning">$ @TotalBalance</h4>
+               </div>
+               <div class="d-flex justify-content-center">
+                    <h5>Total Balance</h5>
+               </div>
+               <div class="d-flex justify-content-center mb-3">
+                    <button class="btn btn-success btn-sm mx-2"
+                         @onclick='() => SelectTransactionType("Deposit")'>Deposit</button>
+                    <button class="btn btn-danger btn-sm mx-2"
+                         @onclick='() => SelectTransactionType("Withdraw")'>Withdraw</button>
+               </div>
+
+               <div class="table-responsive rounded mx-4 mb-4">
+                    <table class="table table-bordered mb-0">
+                         <tbody>
+                              @foreach (var item in transactionHistories)
+                              {
+                                   <tr class="@(item.Type == "Deposit" ? "table-success" : "table-danger")">
+                                        <td>@item.Type</td>
+                                        <td>@item.Amount</td>
+                                        <td>@item.Date.ToString("dd MMM hh:mm tt",
+                                                                                     System.Globalization.CultureInfo.InvariantCulture)
+                                   </td>
+                              </tr>
+                                                            }
+                         </tbody>
+                    </table>
+               </div>
+          </div>
+     </div>
+</section>
+<hr class="m-0">
+
+<CascadingValue Value="TotalBalance">
+     <ModelWallet @ref="Modal" TransactionAdded="@OnTransactionAdded" />
+</CascadingValue>
+
+@code {
+     public double TotalBalance { get; set; } = 0;
+     private string selectedTransactionType = "Deposit";
+     private List<TransactionHistory> transactionHistories = new List<TransactionHistory>();
+     public ModelWallet Modal { get; set; }
+
+     private void SelectTransactionType(string type)
+     {
+          selectedTransactionType = type;
+          Modal.Open();
+          Modal.TransactionType = type;
+          StateHasChanged();
+     }
+
+
+     public async Task OnTransactionAdded(TransactionHistory transaction)
+     {
+          if (transaction.Type == "Deposit")
+          {
+               TotalBalance += transaction.Amount;
+          }
+          else if (transaction.Type == "Withdraw")
+          {
+               TotalBalance -= transaction.Amount;
+          }
+          transactionHistories.Add(transaction);
+          transactionHistories = transactionHistories
+          .OrderByDescending(t => t.Date)
+          .ToList();
+          Modal.Close();
+     }
+
+}
